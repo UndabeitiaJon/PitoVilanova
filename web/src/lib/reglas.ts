@@ -1,0 +1,20 @@
+// web/src/lib/reglas.ts
+export const REGLAS: { id: number; nombre: string }[] = [
+  { id: 1, nombre: "El terreno de juego" },
+  { id: 2, nombre: "El balón" },
+  { id: 3, nombre: "Los jugadores" },
+  { id: 4, nombre: "El equipamiento de los jugadores" },
+  { id: 5, nombre: "El árbitro" },
+  { id: 6, nombre: "Los demás miembros del equipo arbitral" },
+  { id: 7, nombre: "La duración del partido" },
+  { id: 8, nombre: "El inicio y la reanudación del juego" },
+  { id: 9, nombre: "El balón en juego y fuera de juego" },
+  { id: 10, nombre: "Determinación del resultado de un partido" },
+  { id: 11, nombre: "El fuera de juego" },
+  { id: 12, nombre: "Faltas y conducta incorrecta" },
+  { id: 13, nombre: "Tiros libres" },
+  { id: 14, nombre: "El penal" },
+  { id: 15, nombre: "El saque de banda" },
+  { id: 16, nombre: "El saque de meta" },
+  { id: 17, nombre: "El saque de esquina" },
+];
