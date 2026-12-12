@@ -13,7 +13,7 @@ function cliente(): GoogleGenAI {
 
 export type Mensaje = { rol: "user" | "model"; texto: string };
 
-type Opciones = { json?: boolean; temperatura?: number };
+type Opciones = { json?: boolean; temperatura?: number; maxTokens?: number };
 
 // Esperas entre reintentos con el mismo modelo (en milisegundos)
 const PAUSAS_MS = [1500, 4000];
@@ -32,7 +32,7 @@ async function llamar(
   modelo: string,
   sistema: string,
   mensajes: Mensaje[],
-  { json = false, temperatura = 0.3 }: Opciones
+  { json = false, temperatura = 0.3, maxTokens }: Opciones
 ): Promise<string> {
   const respuesta = await cliente().models.generateContent({
     model: modelo,
@@ -40,6 +40,7 @@ async function llamar(
     config: {
       systemInstruction: sistema,
       temperature: temperatura,
+      ...(maxTokens ? { maxOutputTokens: maxTokens } : {}),
       ...(json ? { responseMimeType: "application/json" } : {}),
     },
   });

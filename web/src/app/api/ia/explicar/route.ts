@@ -1,17 +1,19 @@
 // web/src/app/api/ia/explicar/route.ts
 import { pool } from "@/lib/db";
 import { generarTexto, errorLLM, type Mensaje } from "@/lib/llm";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2";
 import { exigirUsuario } from "@/lib/auth";
 
 const MAX_MENSAJES = 12;   // turnos de conversación que se envían al modelo
 const MAX_CARACTERES = 1000;
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const guarda = await exigirUsuario();
   if (!guarda.ok) return guarda.respuesta;
 
+  const bloqueo = await guardIA(request);                       // nuevo
+  if (bloqueo) return bloqueo;
   const body = await request.json().catch(() => null);
   const preguntaId = Number(body?.pregunta_id);
   const eligioId = body?.opcion_elegida_id != null ? Number(body.opcion_elegida_id) : null;
