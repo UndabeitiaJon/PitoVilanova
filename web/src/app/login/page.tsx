@@ -6,6 +6,9 @@ import { useAuth } from "@/components/AuthProvider";
 
 type Modo = "entrar" | "registro";
 
+// Se resuelve en el build: en la demo se muestra el botón de invitado
+const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
 export default function Login() {
   const { entrar } = useAuth();
   const router = useRouter();
@@ -66,6 +69,24 @@ export default function Login() {
     }
   }
 
+  // Demo: crea una cuenta de invitado temporal y entra
+  async function entrarInvitado() {
+    if (enviando) return;
+    setError("");
+    setEnviando(true);
+    try {
+      const r = await fetch("/api/auth/invitado", { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error ?? "No se pudo entrar como invitado");
+      entrar(d.usuario);
+      router.replace("/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   const campo = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2";
 
   return (
@@ -73,6 +94,26 @@ export default function Login() {
       <h1 className="text-2xl font-bold">
         {modo === "entrar" ? "Iniciar sesión" : "Crear cuenta"}
       </h1>
+
+      {DEMO && (
+        <div className="space-y-2 rounded-2xl border border-green-200 bg-green-50 p-4">
+          <p className="text-sm text-green-900">
+            Demo pública: entra sin registrarte. Tus estadísticas son privadas y se borran al
+            caducar la sesión.
+          </p>
+          <button
+            type="button"
+            onClick={entrarInvitado}
+            disabled={enviando}
+            className="w-full rounded-xl bg-green-600 py-3 font-semibold text-white disabled:opacity-50"
+          >
+            {enviando ? "Entrando…" : "Probar como invitado"}
+          </button>
+          {error && !password && (
+            <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">{error}</p>
+          )}
+        </div>
+      )}
 
       {registro.activo && (
         <div className="grid grid-cols-2 rounded-xl bg-slate-200 p-1 text-sm font-medium">
@@ -160,7 +201,12 @@ export default function Login() {
           </>
         )}
 
-        {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">{error}</p>}
+        {error && !DEMO && (
+          <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">{error}</p>
+        )}
+        {error && DEMO && password === "" && nombre !== "" && (
+          <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">{error}</p>
+        )}
 
         <button
           disabled={enviando}

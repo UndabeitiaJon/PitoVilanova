@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 
+const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
 const OPCIONES = [
   { href: "/test/aleatorio", titulo: "Test aleatorio", texto: "20 preguntas de todos los temas", icono: "🎲", admin: false },
   { href: "/test/temas", titulo: "Test por temas", texto: "20 preguntas de las reglas que elijas", icono: "🎯", admin: false },
   { href: "/test/fallos", titulo: "Test de fallos", texto: "Repasa lo que has fallado", icono: "🔁", admin: false },
   { href: "/estadisticas", titulo: "Estadísticas", texto: "Acierto por Regla de Juego", icono: "📊", admin: false },
-  { href: "/generador", titulo: "Generador con IA", texto: "Crea preguntas nuevas (admin)", icono: "✨", admin: true },
+  { href: "/generador", titulo: "Generador con IA", texto: "Crea preguntas nuevas con IA", icono: "✨", admin: true },
 ];
 
 export default function Inicio() {
   const { usuario } = useAuth();
-  const visibles = OPCIONES.filter((o) => !o.admin || usuario?.rol === "admin");
+  // En la demo el generador es visible para todos; fuera de ella, solo para el admin
+  const visibles = OPCIONES.filter((o) => !o.admin || usuario?.rol === "admin" || DEMO);
 
   return (
     <div className="space-y-4">

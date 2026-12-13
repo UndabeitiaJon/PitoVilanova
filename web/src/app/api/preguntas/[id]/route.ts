@@ -2,9 +2,9 @@
 import { pool } from "@/lib/db";
 import { exigirAdmin } from "@/lib/auth";
 import { hashPregunta } from "@/lib/hash";
+import { blockInDemo } from "@/lib/demo-guard";
 import { NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2";
-import { blockInDemo } from "@/lib/demo-guard";
 
 // En Next.js 16 los parámetros de la ruta llegan como una promesa
 type Contexto = { params: Promise<{ id: string }> };
@@ -58,8 +58,10 @@ export async function GET(_request: Request, ctx: Contexto) {
 
 // ------------------------------------------------------------------ PATCH
 export async function PATCH(request: Request, ctx: Contexto) {
+  // En modo demo no se puede editar el banco de preguntas (403)
   const demoBloqueo = blockInDemo();
   if (demoBloqueo) return demoBloqueo;
+
   const guarda = await exigirAdmin();
   if (!guarda.ok) return guarda.respuesta;
 

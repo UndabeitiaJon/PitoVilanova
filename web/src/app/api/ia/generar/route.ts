@@ -2,9 +2,11 @@
 import { pool } from "@/lib/db";
 import { barajar } from "@/lib/shuffle";
 import { generarTexto, errorLLM } from "@/lib/llm";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2";
-import { exigirAdmin } from "@/lib/auth";
+import { exigirAdmin, exigirUsuario } from "@/lib/auth";
+import { guardIA } from "@/lib/rate-limit";
+import { DEMO, isDemo } from "@/lib/demo";
 
 type Generada = {
   enunciado: string;
@@ -42,9 +44,14 @@ function parsearJson(texto: string): any {
   return JSON.parse(limpio);
 }
 
-export async function POST(request: Request) {
-  const guarda = await exigirAdmin();
+export async function POST(request: NextRequest) {
+  // En la demo cualquier usuario puede generar (pero no guardar). Fuera de ella, solo el admin.
+  const guarda = isDemo() ? await exigirUsuario() : await exigirAdmin();
   if (!guarda.ok) return guarda.respuesta;
+
+  // Rate limiting (no hace nada fuera del modo demo)
+  const bloqueo = await guardIA(request);
+  if (bloqueo) return bloqueo;
 
   const body = await request.json().catch(() => null);
   const reglaId = Number(body?.regla_id);
@@ -52,25 +59,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "regla_id debe estar entre 1 y 17" }, { status: 400 });
   }
 
-  const [reglas] = await pool.query<RowDataPacket[]>("SELECT nombre FROM reglas WHERE id = ?", [reglaId]);
-  if (reglas.length === 0) {
-    return NextResponse.json({ error: "Regla no encontrada" }, { status: 404 });
-  }
+  let reglas: RowDataPacket[];
+  let refs: RowDataPacket[];
+  let ops: RowDataPacket[];
+  try {
+    [reglas] = await pool.query<RowDataPacket[]>("SELECT nombre FROM reglas WHERE id = ?", [reglaId]);
+    if (reglas.length === 0) {
+      return NextResponse.json({ error: "Regla no encontrada" }, { status: 404 });
+    }
 
-  // 3 preguntas REALES de esa regla (no generadas por IA) como referencia de estilo
-  const [refs] = await pool.query<RowDataPacket[]>(
-    `SELECT id, enunciado FROM preguntas
-     WHERE regla_id = ? AND es_generada_por_ia = FALSE
-     ORDER BY RAND() LIMIT 3`,
-    [reglaId]
-  );
-  if (refs.length === 0) {
-    return NextResponse.json({ error: "No hay preguntas de referencia para esa regla" }, { status: 404 });
+    // 3 preguntas REALES de esa regla (no generadas por IA) como referencia de estilo
+    [refs] = await pool.query<RowDataPacket[]>(
+      `SELECT id, enunciado FROM preguntas
+       WHERE regla_id = ? AND es_generada_por_ia = FALSE
+       ORDER BY RAND() LIMIT 3`,
+      [reglaId]
+    );
+    if (refs.length === 0) {
+      return NextResponse.json(
+        { error: "No hay preguntas de referencia para esa regla" },
+        { status: 404 }
+      );
+    }
+    [ops] = await pool.query<RowDataPacket[]>(
+      "SELECT pregunta_id, texto, es_correcta FROM opciones WHERE pregunta_id IN (?) ORDER BY id",
+      [refs.map((r) => r.id)]
+    );
+  } catch (e) {
+    console.error("Error de base de datos en /api/ia/generar:", e);
+    return NextResponse.json({ error: "Error interno" }, { status: 500 });
   }
-  const [ops] = await pool.query<RowDataPacket[]>(
-    "SELECT pregunta_id, texto, es_correcta FROM opciones WHERE pregunta_id IN (?) ORDER BY id",
-    [refs.map((r) => r.id)]
-  );
 
   const ejemplos = refs
     .map((r, i) => {
@@ -102,6 +120,7 @@ Responde ÚNICAMENTE con un objeto JSON:
       const texto = await generarTexto(sistema, [{ rol: "user", texto: usuario }], {
         json: true,
         temperatura: 0.8,
+        maxTokens: isDemo() ? DEMO.maxOutputTokens : undefined,
       });
       const pregunta = validar(parsearJson(texto));
       if (pregunta) {

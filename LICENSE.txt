@@ -1,0 +1,5 @@
+Copyright (c) 2026 Jon Undabeitia Calzon. Todos los derechos reservados.
+
+El código se publica únicamente para su consulta y evaluación. No se concede
+permiso para copiarlo, modificarlo, redistribuirlo ni usarlo en otros proyectos
+sin autorización escrita del autor.

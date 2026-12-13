@@ -45,3 +45,7 @@ yarn-error.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# ===== Datos privados de la ingesta =====
+ingesta/datos_privados.py
+ingesta/data/

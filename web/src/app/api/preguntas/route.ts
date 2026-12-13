@@ -2,14 +2,16 @@
 import { pool } from "@/lib/db";
 import { exigirAdmin } from "@/lib/auth";
 import { hashPregunta } from "@/lib/hash";
+import { blockInDemo } from "@/lib/demo-guard";
 import { NextResponse } from "next/server";
 import type { ResultSetHeader } from "mysql2";
-import { blockInDemo } from "@/lib/demo-guard";
 
 export async function POST(request: Request) {
-  // 401 si no hay sesión, 403 si el usuario no es administrador
+  // En modo demo no se puede escribir en el banco de preguntas (403)
   const demoBloqueo = blockInDemo();
   if (demoBloqueo) return demoBloqueo;
+
+  // 401 si no hay sesión, 403 si el usuario no es administrador
   const guarda = await exigirAdmin();
   if (!guarda.ok) return guarda.respuesta;
 

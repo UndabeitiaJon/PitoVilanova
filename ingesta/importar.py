@@ -16,23 +16,11 @@ load_dotenv(Path(__file__).parent / ".env")
 
 RUTA_PDF = Path(__file__).parent / "data" / "preguntas.pdf"
 
-# La pregunta 1677 tiene otro formato en el PDF (fondo verde) y el parser no la
-# detecta. Se añade a mano con los datos de la captura.
-PREGUNTA_1677 = {
-    "numero": 1677,
-    "enunciado": "Un partido tiene dos tiempos iguales de 45 minutos cada uno. "
-                 "¿Puede ser modificado ese tiempo?",
-    "opciones": {
-        "a": "Sí, por mutuo acuerdo entre el árbitro y los dos equipos "
-             "participantes. Siempre que la decisión se tome antes del inicio "
-             "del partido y conforme al Reglamento de la Competición.",
-        "b": "No, nunca.",
-        "c": "Sí, siempre que quiera el equipo visitante.",
-        "d": "Ninguna de las respuestas anteriores es correcta.",
-    },
-    "correcta": "a",
-    "avisos": [],
-}
+# Preguntas que el parser no detecta y se añaden a mano (fichero privado, fuera de git)
+try:
+    from datos_privados import PREGUNTAS_MANUALES
+except ImportError:
+    PREGUNTAS_MANUALES = []
 
 
 def normalizar(texto):
@@ -76,8 +64,8 @@ def main():
     # 1) Leer el PDF y agrupar en preguntas
     doc = pymupdf.open(RUTA_PDF)
     preguntas = agrupar_preguntas(extraer_elementos(doc))
-    preguntas.append(PREGUNTA_1677)
-    print(f"Preguntas leídas (con la 1677): {len(preguntas)}")
+    preguntas.extend(PREGUNTAS_MANUALES)
+    print(f"Preguntas leídas (con las manuales): {len(preguntas)}")
 
     # 2) Conectar a MySQL
     conn = mysql.connector.connect(

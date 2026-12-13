@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 
+const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
 export default function Navegacion() {
   const { usuario, salir } = useAuth();
 
@@ -17,7 +19,7 @@ export default function Navegacion() {
             <Link href="/test/aleatorio">Test</Link>
             <Link href="/test/fallos">Fallos</Link>
             <Link href="/estadisticas">Stats</Link>
-            {usuario.rol === "admin" && <Link href="/generador">IA</Link>}
+            {(usuario.rol === "admin" || DEMO) && <Link href="/generador">IA</Link>}
             <button
               onClick={salir}
               title={`Sesión de ${usuario.nombre}`}

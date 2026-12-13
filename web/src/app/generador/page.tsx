@@ -4,6 +4,9 @@ import { useState } from "react";
 import { REGLAS } from "@/lib/reglas";
 import { useAuth } from "@/components/AuthProvider";
 
+// En la demo cualquier usuario puede generar, pero no guardar
+const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
 type Generada = {
   regla_id: number;
   regla: string;
@@ -43,7 +46,7 @@ export default function Generador() {
   }
 
   async function guardar() {
-    if (!generada) return;
+    if (!generada || DEMO) return;
     setGuardando(true);
     setMensaje(null);
     try {
@@ -67,12 +70,25 @@ export default function Generador() {
       setGuardando(false);
     }
   }
-  if (usuario?.rol !== "admin") {
-    return <p className="rounded-lg bg-amber-50 p-3 text-amber-900">Esta sección es solo para administradores.</p>;
+
+  // En la demo entra cualquier usuario; fuera de ella, solo el administrador
+  if (!DEMO && usuario?.rol !== "admin") {
+    return (
+      <p className="rounded-lg bg-amber-50 p-3 text-amber-900">
+        Esta sección es solo para administradores.
+      </p>
+    );
   }
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Generador con IA</h1>
+
+      {DEMO && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          En la demo puedes generar preguntas, pero no guardarlas en el banco.
+        </p>
+      )}
 
       <label className="block text-sm font-medium">
         Regla de Juego
@@ -131,10 +147,15 @@ export default function Generador() {
           <div className="flex gap-2">
             <button
               onClick={guardar}
-              disabled={guardando}
+              disabled={guardando || DEMO}
+              title={DEMO ? "Desactivado en la demo" : undefined}
               className="flex-1 rounded-xl bg-green-600 py-2 font-semibold text-white disabled:opacity-50"
             >
-              {guardando ? "Guardando…" : "Guardar en el banco"}
+              {DEMO
+                ? "Guardar (desactivado en la demo)"
+                : guardando
+                  ? "Guardando…"
+                  : "Guardar en el banco"}
             </button>
             <button
               onClick={generar}
